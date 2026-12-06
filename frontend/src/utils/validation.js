@@ -1,3 +1,8 @@
+<<<<<<< HEAD
+=======
+import { takenUsernames } from "../data/profile.js";
+
+>>>>>>> origin/dev
 export function getInitials(name) {
   const initials = name
     .split(" ")
@@ -14,9 +19,15 @@ export function checkUsername(username, currentUsername) {
 
   if (value.length < 3) return { isValid: false, message: "At least 3 characters." };
   if (!/^[a-z0-9_.]+$/.test(value)) return { isValid: false, message: "Use letters, numbers, . or _ only." };
+<<<<<<< HEAD
   if (value.length > 30) return { isValid: false, message: "Use 30 characters or fewer." };
   if (value === currentUsername) return { isValid: true, message: "Looks good." };
   return { isValid: true, message: "Checking…" };
+=======
+  if (takenUsernames.includes(value)) return { isValid: false, message: `@${value} is taken.` };
+  if (value !== currentUsername) return { isValid: true, message: `@${value} is available.` };
+  return { isValid: true, message: "Looks good." };
+>>>>>>> origin/dev
 }
 
 const strengthLabels = ["", "Weak", "Fair", "Good", "Strong"];
