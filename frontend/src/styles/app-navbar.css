@@ -80,3 +80,10 @@
   font-size: 13px;
   font-weight: 700;
 }
+
+.page-loading {
+  margin: 120px auto;
+  font-size: 16px;
+  color: var(--color-muted);
+  text-align: center;
+}

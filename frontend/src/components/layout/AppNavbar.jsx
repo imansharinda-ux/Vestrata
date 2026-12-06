@@ -1,16 +1,32 @@
+import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { navLinks } from "../../data/navLinks.js";
+import { useAuth } from "../../context/AuthContext.jsx";
+import { getInitials } from "../../utils/validation.js";
+import { fetchSavedCount } from "../../services/listingsApi.js";
 
-const ACCOUNT_INITIALS = "IS";
-const SAVED_COUNT = 6;
-
-const defaultAction = {
-  label: `My saved (${SAVED_COUNT})`,
+const savedAction = {
+  label: "My saved",
   to: "/compare",
   style: "dark",
 };
 
-function AppNavbar({ action = defaultAction }) {
+function AppNavbar({ action = savedAction }) {
+  const { user } = useAuth();
+  const [savedCount, setSavedCount] = useState(null);
+  const showsSavedCount = action === savedAction && Boolean(user);
+
+  useEffect(() => {
+    if (!showsSavedCount) return undefined;
+    const controller = new AbortController();
+    fetchSavedCount(controller.signal)
+      .then((result) => setSavedCount(result.count))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [showsSavedCount]);
+
+  const actionLabel = showsSavedCount && savedCount !== null ? `${action.label} (${savedCount})` : action && action.label;
+
   return (
     <nav className="app-navbar" aria-label="Main">
       <div className="app-navbar__left">
@@ -32,13 +48,25 @@ function AppNavbar({ action = defaultAction }) {
         </ul>
       </div>
       <div className="app-navbar__right">
-        <Link className="account-chip" to="/profile" aria-label="My account">
-          <span className="account-chip__avatar">{ACCOUNT_INITIALS}</span>
-          My account
-        </Link>
-        <Link className={`btn btn--${action.style} btn--compact`} to={action.to}>
-          {action.label}
-        </Link>
+        {user ? (
+          <NavLink
+            to="/profile"
+            className={({ isActive }) => (isActive ? "account-chip account-chip--active" : "account-chip")}
+            aria-label="My account"
+          >
+            <span className="account-chip__avatar">{getInitials(user.fullName)}</span>
+            My account
+          </NavLink>
+        ) : (
+          <Link className="account-chip" to="/login">
+            Sign in
+          </Link>
+        )}
+        {action && (
+          <Link className={`btn btn--${action.style} btn--compact`} to={action.to}>
+            {actionLabel}
+          </Link>
+        )}
       </div>
     </nav>
   );
