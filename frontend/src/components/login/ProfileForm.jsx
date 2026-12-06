@@ -1,11 +1,9 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { usStates, countryCodes, buyingGoals, experienceLevels } from "../../data/formOptions.js";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function ProfileForm({ defaultEmail, fromGoogle, onBack }) {
-  const navigate = useNavigate();
+function ProfileForm({ defaultEmail, fromGoogle, onBack, onSubmit, isBusy, error }) {
   const [profile, setProfile] = useState({
     contactEmail: defaultEmail,
     countryCode: countryCodes[0],
@@ -26,9 +24,17 @@ function ProfileForm({ defaultEmail, fromGoogle, onBack }) {
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    if (canSubmit) {
-      navigate("/analyze");
-    }
+    if (!canSubmit || isBusy) return;
+    const phone = profile.phone.trim();
+    onSubmit({
+      contactEmail: profile.contactEmail.trim(),
+      phone: phone ? profile.countryCode + " " + phone : null,
+      state: profile.state,
+      city: profile.city.trim() || null,
+      goal: profile.goal,
+      experience: profile.experience,
+      wantsEmails: profile.wantsEmails,
+    });
   };
 
   return (
@@ -153,12 +159,20 @@ function ProfileForm({ defaultEmail, fromGoogle, onBack }) {
         Email me alerts and updates for my area.
       </label>
 
+      {error && (
+        <p className="auth-form__error" role="alert">
+          {error}
+        </p>
+      )}
+
       <div className="auth-form__actions">
-        <button type="button" className="btn btn--google" onClick={onBack}>
-          Back
-        </button>
-        <button type="submit" className="btn btn--primary auth-form__submit" disabled={!canSubmit}>
-          Create free account
+        {onBack && (
+          <button type="button" className="btn btn--google" onClick={onBack} disabled={isBusy}>
+            Back
+          </button>
+        )}
+        <button type="submit" className="btn btn--primary auth-form__submit" disabled={!canSubmit || isBusy}>
+          {isBusy ? "Creating your account…" : fromGoogle ? "Finish setup" : "Create free account"}
         </button>
       </div>
     </form>

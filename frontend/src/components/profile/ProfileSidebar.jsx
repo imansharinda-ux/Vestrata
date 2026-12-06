@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { settingsTabs } from "../../data/profile.js";
 
 function TabIcon({ path, color = "#2E6B4F" }) {
@@ -21,7 +20,7 @@ function TabIcon({ path, color = "#2E6B4F" }) {
   );
 }
 
-function ProfileSidebar({ user, initials, activeTab, onTabChange }) {
+function ProfileSidebar({ user, initials, activeTab, onTabChange, onSignOut }) {
   return (
     <aside className="settings-sidebar card-pop">
       <div className="user-card">
@@ -48,10 +47,10 @@ function ProfileSidebar({ user, initials, activeTab, onTabChange }) {
         ))}
       </div>
 
-      <Link className="settings-nav__item settings-nav__item--signout" to="/">
+      <button type="button" className="settings-nav__item settings-nav__item--signout" onClick={onSignOut}>
         <TabIcon path="M15 4 H19 V20 H15 M10 8 L6 12 L10 16 M6 12 H15" color="#5C6660" />
         Sign out
-      </Link>
+      </button>
     </aside>
   );
 }

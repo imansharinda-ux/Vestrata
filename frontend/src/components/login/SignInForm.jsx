@@ -1,17 +1,15 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import PasswordField from "./PasswordField.jsx";
 import GoogleButton from "./GoogleButton.jsx";
 
-function SignInForm() {
-  const navigate = useNavigate();
+function SignInForm({ onSignIn, onGoogle, isBusy, error }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [keepSignedIn, setKeepSignedIn] = useState(true);
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    navigate("/analyze");
+    onSignIn(email.trim(), password, keepSignedIn);
   };
 
   return (
@@ -53,14 +51,20 @@ function SignInForm() {
           Keep me signed in
         </label>
 
-        <button type="submit" className="btn btn--primary btn--block">
-          Sign in
+        {error && (
+          <p className="auth-form__error" role="alert">
+            {error}
+          </p>
+        )}
+
+        <button type="submit" className="btn btn--primary btn--block" disabled={isBusy}>
+          {isBusy ? "Signing in…" : "Sign in"}
         </button>
       </form>
 
       <div className="auth-form pop-in pop-in--second">
         <div className="auth-divider">or</div>
-        <GoogleButton label="Continue with Google" onClick={() => navigate("/analyze")} />
+        <GoogleButton label="Continue with Google" onClick={onGoogle} disabled={isBusy} />
       </div>
     </>
   );

@@ -514,3 +514,11 @@ select.field__input {
     flex-basis: 100%;
   }
 }
+
+.auth-form__error {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: #8a2f1c;
+  background: #f6e1da;
+}

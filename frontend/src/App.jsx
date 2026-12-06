@@ -9,6 +9,7 @@ import RulesPage from "./pages/RulesPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import ContactPage from "./pages/ContactPage.jsx";
 import GuidePage from "./pages/GuidePage.jsx";
+import ProtectedRoute from "./components/auth/ProtectedRoute.jsx";
 
 function App() {
   return (
@@ -17,10 +18,24 @@ function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/analyze" element={<AnalyzePage />} />
       <Route path="/listings" element={<ListingsPage />} />
-      <Route path="/compare" element={<ComparePage />} />
+      <Route
+        path="/compare"
+        element={
+          <ProtectedRoute>
+            <ComparePage />
+          </ProtectedRoute>
+        }
+      />
       <Route path="/alerts" element={<AlertsPage />} />
       <Route path="/rules" element={<RulesPage />} />
-      <Route path="/profile" element={<ProfilePage />} />
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute>
+            <ProfilePage />
+          </ProtectedRoute>
+        }
+      />
       <Route path="/contact" element={<ContactPage />} />
       <Route path="/guide" element={<GuidePage />} />
     </Routes>

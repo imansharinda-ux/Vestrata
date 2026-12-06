@@ -1,28 +1,40 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { signedInDevices } from "../../data/profile.js";
 import { getPasswordStrength } from "../../utils/validation.js";
+import { changePassword } from "../../services/authApi.js";
 
 const STRENGTH_STEPS = [1, 2, 3, 4];
 
-function SecurityTab({ onPasswordChange }) {
+function SecurityTab({ user, onPasswordChange, onSignOut }) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isVisible, setIsVisible] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState("");
 
+  const needsCurrent = user.hasPassword;
   const strength = getPasswordStrength(newPassword);
   const passwordsMatch = confirmPassword.length > 0 && confirmPassword === newPassword;
-  const canSave = currentPassword && newPassword.length >= 8 && passwordsMatch && strength.score >= 2;
+  const canSave =
+    (!needsCurrent || currentPassword) && newPassword.length >= 8 && passwordsMatch && strength.score >= 2 && !isSaving;
   const inputType = isVisible ? "text" : "password";
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     if (!canSave) return;
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
-    onPasswordChange();
+    setIsSaving(true);
+    setError("");
+    try {
+      await changePassword(needsCurrent ? currentPassword : null, newPassword);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      onPasswordChange();
+    } catch (saveError) {
+      setError(saveError.message);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -34,19 +46,24 @@ function SecurityTab({ onPasswordChange }) {
 
       <div className="settings-columns">
         <form className="settings-card settings-card--form settings-columns__main" onSubmit={handleSubmit}>
-          <p className="settings-card__title">Change password</p>
+          <p className="settings-card__title">{needsCurrent ? "Change password" : "Set a password"}</p>
+          {!needsCurrent && (
+            <span className="field-help">You sign in with Google. Add a password to also sign in with your email.</span>
+          )}
 
-          <label className="form-field">
-            <span className="settings-label">Current password</span>
-            <input
-              className="settings-input"
-              type={inputType}
-              value={currentPassword}
-              onChange={(event) => setCurrentPassword(event.target.value)}
-              autoComplete="current-password"
-              placeholder="Your current password"
-            />
-          </label>
+          {needsCurrent && (
+            <label className="form-field">
+              <span className="settings-label">Current password</span>
+              <input
+                className="settings-input"
+                type={inputType}
+                value={currentPassword}
+                onChange={(event) => setCurrentPassword(event.target.value)}
+                autoComplete="current-password"
+                placeholder="Your current password"
+              />
+            </label>
+          )}
 
           <label className="form-field">
             <span className="settings-label">New password</span>
@@ -99,12 +116,15 @@ function SecurityTab({ onPasswordChange }) {
             )}
           </label>
 
-          <div className="settings-actions settings-actions--spread">
-            <Link className="text-link text-link--small" to="/login">
-              Forgot your current password?
-            </Link>
+          {error && (
+            <p className="field-message text-bad" role="alert">
+              {error}
+            </p>
+          )}
+
+          <div className="settings-actions">
             <button type="submit" className="btn btn--primary btn--small-pill" disabled={!canSave}>
-              Update password
+              {isSaving ? "Saving…" : needsCurrent ? "Update password" : "Set password"}
             </button>
           </div>
         </form>
@@ -122,28 +142,23 @@ function SecurityTab({ onPasswordChange }) {
                 </svg>
                 Google
               </span>
-              <span className="status-tag status-tag--required">Connected</span>
+              <span className={user.hasGoogle ? "status-tag status-tag--required" : "status-tag"}>
+                {user.hasGoogle ? "Connected" : "Not connected"}
+              </span>
             </div>
             <div className="settings-row">
               <span>Email &amp; password</span>
-              <span className="status-tag status-tag--required">On</span>
+              <span className={user.hasPassword ? "status-tag status-tag--required" : "status-tag"}>
+                {user.hasPassword ? "On" : "Off"}
+              </span>
             </div>
           </div>
 
           <div className="settings-card settings-card--list">
-            <p className="settings-card__title">Where you're signed in</p>
-            {signedInDevices.map((device) => (
-              <div key={device.name} className="settings-row settings-row--top">
-                <span>
-                  {device.name}
-                  <br />
-                  <span className="field-help">{device.detail}</span>
-                </span>
-                {device.isCurrent && <span className="settings-row__current">This device</span>}
-              </div>
-            ))}
-            <button type="button" className="btn btn--line btn--tiny-pill">
-              Sign out of other devices
+            <p className="settings-card__title">This device</p>
+            <span className="field-help">You are signed in on this browser.</span>
+            <button type="button" className="btn btn--line btn--tiny-pill" onClick={onSignOut}>
+              Sign out
             </button>
           </div>
         </div>

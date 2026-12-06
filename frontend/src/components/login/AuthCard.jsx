@@ -1,8 +1,11 @@
 import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import LineMask from "../LineMask.jsx";
 import SignInForm from "./SignInForm.jsx";
 import AccountForm from "./AccountForm.jsx";
 import ProfileForm from "./ProfileForm.jsx";
+import { useAuth } from "../../context/AuthContext.jsx";
+import { updateMe } from "../../services/authApi.js";
 
 const HEADINGS = {
   signin: {
@@ -19,11 +22,6 @@ const HEADINGS = {
   },
 };
 
-const GOOGLE_DEMO_ACCOUNT = {
-  fullName: "Alex Morgan",
-  email: "alex.morgan@gmail.com",
-};
-
 const EMPTY_ACCOUNT = {
   fullName: "",
   email: "",
@@ -31,38 +29,77 @@ const EMPTY_ACCOUNT = {
 };
 
 function AuthCard() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const auth = useAuth();
   const [mode, setMode] = useState("signin");
   const [step, setStep] = useState(1);
   const [account, setAccount] = useState(EMPTY_ACCOUNT);
   const [fromGoogle, setFromGoogle] = useState(false);
+  const [isBusy, setIsBusy] = useState(false);
+  const [error, setError] = useState("");
 
   const isSignIn = mode === "signin";
   const view = isSignIn ? "signin" : step === 1 ? "account" : "profile";
   const heading = HEADINGS[view];
+  const nextPage = (location.state && location.state.from) || "/analyze";
 
   const switchMode = (nextMode) => {
     setMode(nextMode);
     setStep(1);
+    setError("");
   };
 
   const updateAccount = (field, value) => {
     setAccount({ ...account, [field]: value });
   };
 
+  const runTask = async (task) => {
+    setIsBusy(true);
+    setError("");
+    try {
+      await task();
+    } catch (taskError) {
+      setError(taskError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const signInWithEmail = (email, password, remember) =>
+    runTask(async () => {
+      await auth.signIn(email, password, remember);
+      navigate(nextPage, { replace: true });
+    });
+
+  const continueWithGoogle = () =>
+    runTask(async () => {
+      const data = await auth.signInWithGoogle();
+      if (!data.isNewUser) {
+        navigate(nextPage, { replace: true });
+        return;
+      }
+      setAccount({ ...EMPTY_ACCOUNT, fullName: data.user.fullName, email: data.user.email });
+      setFromGoogle(true);
+      setMode("signup");
+      setStep(2);
+    });
+
   const continueWithForm = () => {
     setFromGoogle(false);
+    setError("");
     setStep(2);
   };
 
-  const continueWithGoogle = () => {
-    setAccount({
-      ...account,
-      fullName: account.fullName || GOOGLE_DEMO_ACCOUNT.fullName,
-      email: account.email || GOOGLE_DEMO_ACCOUNT.email,
+  const createAccount = (profile) =>
+    runTask(async () => {
+      if (fromGoogle) {
+        auth.updateUser(await updateMe(profile));
+      } else {
+        await auth.signUp({ fullName: account.fullName.trim(), email: account.email.trim(), password: account.password, ...profile });
+      }
+      navigate(nextPage, { replace: true });
     });
-    setFromGoogle(true);
-    setStep(2);
-  };
 
   return (
     <section className="auth-card" aria-label="Sign in or create an account">
@@ -109,7 +146,9 @@ function AuthCard() {
         </div>
       )}
 
-      {view === "signin" && <SignInForm />}
+      {view === "signin" && (
+        <SignInForm onSignIn={signInWithEmail} onGoogle={continueWithGoogle} isBusy={isBusy} error={error} />
+      )}
 
       {view === "account" && (
         <AccountForm
@@ -117,11 +156,20 @@ function AuthCard() {
           onChange={updateAccount}
           onContinue={continueWithForm}
           onGoogle={continueWithGoogle}
+          isBusy={isBusy}
+          error={error}
         />
       )}
 
       {view === "profile" && (
-        <ProfileForm defaultEmail={account.email} fromGoogle={fromGoogle} onBack={() => setStep(1)} />
+        <ProfileForm
+          defaultEmail={account.email}
+          fromGoogle={fromGoogle}
+          onBack={fromGoogle ? null : () => setStep(1)}
+          onSubmit={createAccount}
+          isBusy={isBusy}
+          error={error}
+        />
       )}
 
       {view !== "profile" && (

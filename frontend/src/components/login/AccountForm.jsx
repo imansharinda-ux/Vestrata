@@ -1,7 +1,7 @@
 import PasswordField from "./PasswordField.jsx";
 import GoogleButton from "./GoogleButton.jsx";
 
-function AccountForm({ account, onChange, onContinue, onGoogle }) {
+function AccountForm({ account, onChange, onContinue, onGoogle, isBusy, error }) {
   const handleSubmit = (event) => {
     event.preventDefault();
     onContinue();
@@ -44,14 +44,20 @@ function AccountForm({ account, onChange, onContinue, onGoogle }) {
           autoComplete="new-password"
         />
 
-        <button type="submit" className="btn btn--primary btn--block">
+        {error && (
+          <p className="auth-form__error" role="alert">
+            {error}
+          </p>
+        )}
+
+        <button type="submit" className="btn btn--primary btn--block" disabled={isBusy}>
           Continue →
         </button>
       </form>
 
       <div className="auth-form pop-in pop-in--second">
         <div className="auth-divider">or</div>
-        <GoogleButton label="Sign up with Google" onClick={onGoogle} />
+        <GoogleButton label="Sign up with Google" onClick={onGoogle} disabled={isBusy} />
       </div>
     </>
   );

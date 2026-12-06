@@ -1,9 +1,47 @@
 import { useState } from "react";
 import { DELETE_CONFIRMATION } from "../../data/profile.js";
+import { deleteMyAccount, exportMyData } from "../../services/authApi.js";
+import { fetchSavedProperties } from "../../services/listingsApi.js";
 
-function AccountTab() {
+function downloadJson(data, fileName) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function AccountTab({ onDeleted }) {
   const [confirmText, setConfirmText] = useState("");
-  const canDelete = confirmText === DELETE_CONFIRMATION;
+  const [busyAction, setBusyAction] = useState("");
+  const [error, setError] = useState("");
+  const canDelete = confirmText === DELETE_CONFIRMATION && !busyAction;
+
+  const runAction = async (name, action) => {
+    setBusyAction(name);
+    setError("");
+    try {
+      await action();
+    } catch (actionError) {
+      setError(actionError.message);
+    } finally {
+      setBusyAction("");
+    }
+  };
+
+  const download = () =>
+    runAction("download", async () => {
+      const [account, savedProperties] = await Promise.all([exportMyData(), fetchSavedProperties()]);
+      downloadJson({ ...account, savedProperties }, "vestrata-my-data.json");
+    });
+
+  const removeAccount = () =>
+    runAction("delete", async () => {
+      await deleteMyAccount();
+      onDeleted();
+    });
 
   return (
     <div className="settings-stage">
@@ -31,8 +69,8 @@ function AccountTab() {
           <span className="settings-card__title">Download my data</span>
           <span className="field-help field-help--large">Your saved properties and results as a file.</span>
         </span>
-        <button type="button" className="btn btn--line btn--small-pill">
-          Download
+        <button type="button" className="btn btn--line btn--small-pill" onClick={download} disabled={Boolean(busyAction)}>
+          {busyAction === "download" ? "Preparing…" : "Download"}
         </button>
       </div>
 
@@ -51,11 +89,17 @@ function AccountTab() {
             placeholder={DELETE_CONFIRMATION}
             aria-label="Type DELETE to confirm"
           />
-          <button type="button" className="btn btn--danger btn--small-pill" disabled={!canDelete}>
-            Delete my account
+          <button type="button" className="btn btn--danger btn--small-pill" disabled={!canDelete} onClick={removeAccount}>
+            {busyAction === "delete" ? "Deleting…" : "Delete my account"}
           </button>
         </div>
       </div>
+
+      {error && (
+        <p className="field-message text-bad" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
