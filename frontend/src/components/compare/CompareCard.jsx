@@ -1,17 +1,17 @@
 import ScoreRing from "./ScoreRing.jsx";
-import { money } from "../../utils/format.js";
+import { money, signedMoney } from "../../utils/format.js";
 
 function CompareCard({ property, winners, delay, onExplain }) {
   const isBest = property === winners.score;
 
   const rows = [
     { label: "Price", value: money(property.price), winner: winners.price },
-    { label: "Cash flow / mo", value: "+" + money(property.cashFlow), winner: winners.cashFlow },
+    { label: "Cash flow / mo", value: signedMoney(property.cashFlow), winner: winners.cashFlow },
     { label: "Cap rate", value: property.capRate.toFixed(1) + "%", winner: winners.capRate },
     { label: "Cash-on-cash", value: property.cashOnCash.toFixed(1) + "%", winner: winners.cashOnCash },
     { label: "DSCR", value: property.dscr.toFixed(2), winner: winners.dscr },
     { label: "Risk", value: property.risk, winner: winners.risk },
-    { label: "Profit after 5 yrs", value: "+" + money(property.profit5Years), winner: winners.profit },
+    { label: "Profit after 5 yrs", value: signedMoney(property.profit5Years), winner: winners.profit },
   ];
 
   return (

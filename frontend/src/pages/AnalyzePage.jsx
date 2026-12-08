@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import AppNavbar from "../components/layout/AppNavbar.jsx";
 import Stepper from "../components/analyze/Stepper.jsx";
 import PropertyDetailsStep from "../components/analyze/PropertyDetailsStep.jsx";
@@ -10,16 +11,30 @@ import AiDrawer from "../components/analyze/AiDrawer.jsx";
 import { defaultDetails, defaultDeal, defaultInsurance } from "../data/analyzeOptions.js";
 import { findState, getAiExplanation, getSellerQuestions } from "../utils/analysis.js";
 import { fetchAnalysis, fetchEstimate } from "../services/analysisApi.js";
+import { saveProperty } from "../services/listingsApi.js";
+import { useAuth } from "../context/AuthContext.jsx";
 import { roundToThousand } from "../utils/format.js";
 
 const ANALYSIS_DELAY_MS = 250;
 const SERVER_ERROR = "We couldn't reach the analysis service. Make sure the backend is running, then try again.";
 
+function getStartValues(listing) {
+  if (!listing) return { details: defaultDetails, deal: defaultDeal };
+  return {
+    details: { ...defaultDetails, ...listing.details },
+    deal: { ...defaultDeal, asking: listing.asking, offer: listing.offer, priceTouched: true },
+  };
+}
+
 function AnalyzePage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { isSignedIn } = useAuth();
+  const [start] = useState(() => getStartValues(location.state && location.state.listing));
   const [step, setStep] = useState(1);
   const [reachedStep, setReachedStep] = useState(1);
-  const [details, setDetails] = useState(defaultDetails);
-  const [deal, setDeal] = useState(defaultDeal);
+  const [details, setDetails] = useState(start.details);
+  const [deal, setDeal] = useState(start.deal);
   const [insurance, setInsurance] = useState(defaultInsurance);
   const [horizon, setHorizon] = useState(5);
   const [estimate, setEstimate] = useState(null);
@@ -27,6 +42,8 @@ function AnalyzePage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [isAiOpen, setIsAiOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   const hasEstimate = estimate !== null;
   const result = analysis ? analysis.result : null;
@@ -99,6 +116,22 @@ function AnalyzePage() {
 
   const closeAi = useCallback(() => setIsAiOpen(false), []);
 
+  const saveToCompare = async () => {
+    if (!isSignedIn) {
+      setSaveError("signin");
+      return;
+    }
+    setIsSaving(true);
+    setSaveError("");
+    try {
+      const saved = await saveProperty({ details, deal, insurance, horizon });
+      navigate("/compare", { state: { savedId: saved.id } });
+    } catch (requestError) {
+      setSaveError(requestError.message);
+      setIsSaving(false);
+    }
+  };
+
   const waitingMessage = <p className="analyze-message">Working out your numbers…</p>;
 
   return (
@@ -114,6 +147,21 @@ function AnalyzePage() {
       {error && (
         <p className="analyze-message analyze-message--error" role="alert">
           {error}
+        </p>
+      )}
+
+      {saveError && (
+        <p className="analyze-message analyze-message--error" role="alert">
+          {saveError === "signin" ? (
+            <>
+              <Link className="text-link" to="/login" state={{ from: "/compare" }}>
+                Sign in
+              </Link>{" "}
+              to save properties and compare them.
+            </>
+          ) : (
+            saveError
+          )}
         </p>
       )}
 
@@ -176,9 +224,11 @@ function AnalyzePage() {
               address={address}
               horizon={horizon}
               warnings={warnings}
+              isSaving={isSaving}
               onHorizonChange={setHorizon}
               onOpenAi={() => setIsAiOpen(true)}
               onChangeInsurance={() => goToStep(4)}
+              onSave={saveToCompare}
             />
           ) : (
             waitingMessage
@@ -190,7 +240,9 @@ function AnalyzePage() {
           text={getAiExplanation({ estimate, result, cityName })}
           warnings={warnings}
           questions={getSellerQuestions(estimate.state)}
+          isSaving={isSaving}
           onClose={closeAi}
+          onSave={saveToCompare}
         />
       )}
     </div>

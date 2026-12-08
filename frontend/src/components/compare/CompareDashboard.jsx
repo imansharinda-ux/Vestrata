@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import CompareCard from "./CompareCard.jsx";
 import CompareChart from "./CompareChart.jsx";
 import { getWinners, getSummary } from "../../utils/compare.js";
-import { money } from "../../utils/format.js";
+import { signedMoney } from "../../utils/format.js";
 
 function CompareDashboard({ properties, onChangeSelection, onRemove, onExplain }) {
   const winners = getWinners(properties);
@@ -69,14 +69,14 @@ function CompareDashboard({ properties, onChangeSelection, onRemove, onExplain }
           title="Monthly cash flow"
           properties={properties}
           getValue={(property) => property.cashFlow}
-          formatValue={(value) => "+" + money(value)}
+          formatValue={(value) => signedMoney(value)}
           winner={winners.cashFlow}
         />
         <CompareChart
           title="Profit after 5 years"
           properties={properties}
           getValue={(property) => property.profit5Years}
-          formatValue={(value) => "+" + money(value)}
+          formatValue={(value) => signedMoney(value)}
           winner={winners.profit}
         />
         <CompareChart

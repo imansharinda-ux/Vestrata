@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { horizons } from "../../data/analyzeOptions.js";
 import { money, signedMoney, percent } from "../../utils/format.js";
 
@@ -73,7 +72,19 @@ function getCostBars(result) {
   });
 }
 
-function ResultsStep({ estimate, result, deal, address, horizon, warnings, onHorizonChange, onOpenAi, onChangeInsurance }) {
+function ResultsStep({
+  estimate,
+  result,
+  deal,
+  address,
+  horizon,
+  warnings,
+  isSaving,
+  onHorizonChange,
+  onOpenAi,
+  onChangeInsurance,
+  onSave,
+}) {
   const statCards = getStatCards({ result, estimate });
   const costBars = getCostBars(result);
   const profit = result.profit;
@@ -111,9 +122,9 @@ function ResultsStep({ estimate, result, deal, address, horizon, warnings, onHor
             </svg>
             Get AI explanation
           </button>
-          <Link className="btn btn--outline btn--medium" to="/compare">
-            Save &amp; add to compare
-          </Link>
+          <button type="button" className="btn btn--outline btn--medium" onClick={onSave} disabled={isSaving}>
+            {isSaving ? "Saving…" : "Save & add to compare"}
+          </button>
         </div>
       </div>
 
