@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import LineMask from "../LineMask.jsx";
 import ScoreCircle from "./ScoreCircle.jsx";
-import { money } from "../../utils/format.js";
+import { money, percent, signedMoney } from "../../utils/format.js";
 
 function ListingCard({ listing, number, total, tint, stickyTop }) {
   return (
@@ -61,16 +61,16 @@ function ListingCard({ listing, number, total, tint, stickyTop }) {
             </div>
             <div className="listing-stat listing-stat--small">
               <span className="listing-stat__label">Cash flow</span>
-              <strong>+{money(listing.cashFlow)}</strong>
+              <strong>{signedMoney(listing.cashFlow)}</strong>
             </div>
             <div className="listing-stat listing-stat--small">
               <span className="listing-stat__label">Cap rate</span>
-              <strong>{listing.capRate}</strong>
+              <strong>{percent(listing.capRate)}</strong>
             </div>
           </div>
 
           <div className="listing-summary__actions">
-            <Link className="btn btn--dark listing-summary__analyze" to="/analyze">
+            <Link className="btn btn--dark listing-summary__analyze" to="/analyze" state={{ listing: listing.analyzeInput }}>
               Analyze this home <span aria-hidden="true">→</span>
             </Link>
             <a className="btn btn--outline listing-summary__seller" href={listing.sellerUrl} target="_blank" rel="noreferrer">

@@ -1,5 +1,5 @@
-import { savedProperties, MAX_SELECTED, MIN_SELECTED } from "../../data/savedProperties.js";
-import { money } from "../../utils/format.js";
+import { MAX_SELECTED, MIN_SELECTED } from "../../data/savedProperties.js";
+import { money, signedMoney } from "../../utils/format.js";
 
 function getBarHint(count) {
   if (count < MIN_SELECTED) return "Pick at least 2 to compare.";
@@ -7,7 +7,7 @@ function getBarHint(count) {
   return `You can add up to ${MAX_SELECTED - count} more.`;
 }
 
-function PickView({ selectedIds, onToggle, onCompare }) {
+function PickView({ properties, selectedIds, onToggle, onCompare }) {
   const count = selectedIds.length;
   const isFull = count >= MAX_SELECTED;
   const canCompare = count >= MIN_SELECTED;
@@ -28,7 +28,7 @@ function PickView({ selectedIds, onToggle, onCompare }) {
       </div>
 
       <div className="pick-grid">
-        {savedProperties.map((property, index) => {
+        {properties.map((property, index) => {
           const isSelected = selectedIds.includes(property.id);
           return (
             <button
@@ -56,7 +56,7 @@ function PickView({ selectedIds, onToggle, onCompare }) {
                 </span>
                 <span className="pick-card__numbers">
                   <span className="pick-card__price">{money(property.price)}</span>
-                  <span className="pick-card__cash-flow">+{money(property.cashFlow)}/mo</span>
+                  <span className="pick-card__cash-flow">{signedMoney(property.cashFlow)}/mo</span>
                 </span>
               </span>
             </button>

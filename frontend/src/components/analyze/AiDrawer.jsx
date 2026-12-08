@@ -1,7 +1,6 @@
 import { useEffect } from "react";
-import { Link } from "react-router-dom";
 
-function AiDrawer({ text, warnings, questions, onClose }) {
+function AiDrawer({ text, warnings, questions, isSaving, onClose, onSave }) {
   useEffect(() => {
     const handleKeyDown = (event) => {
       if (event.key === "Escape") onClose();
@@ -48,9 +47,9 @@ function AiDrawer({ text, warnings, questions, onClose }) {
           ))}
         </div>
 
-        <Link className="btn btn--primary drawer__action" to="/compare">
-          Save &amp; add to compare
-        </Link>
+        <button type="button" className="btn btn--primary drawer__action" onClick={onSave} disabled={isSaving}>
+          {isSaving ? "Saving…" : "Save & add to compare"}
+        </button>
       </aside>
     </>
   );
