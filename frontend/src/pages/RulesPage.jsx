@@ -1,18 +1,31 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AppNavbar from "../components/layout/AppNavbar.jsx";
 import StateSearch from "../components/rules/StateSearch.jsx";
 import StateTileMap from "../components/rules/StateTileMap.jsx";
 import StateDetails from "../components/rules/StateDetails.jsx";
 import { mapModes } from "../data/stateRules.js";
-import { findState } from "../utils/analysis.js";
 import { getStateSummary } from "../utils/stateRules.js";
+import { fetchStateRules } from "../services/rulesApi.js";
 
 function RulesPage() {
   const [selectedCode, setSelectedCode] = useState("TX");
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState("rentControl");
+  const [rulesByCode, setRulesByCode] = useState({});
+  const [error, setError] = useState("");
 
-  const summary = getStateSummary(findState(selectedCode));
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchStateRules(controller.signal)
+      .then((rules) => setRulesByCode(Object.fromEntries(rules.map((rule) => [rule.code, rule]))))
+      .catch((requestError) => {
+        if (requestError.name !== "AbortError") setError(requestError.message);
+      });
+    return () => controller.abort();
+  }, []);
+
+  const selectedRule = rulesByCode[selectedCode];
+  const summary = selectedRule ? getStateSummary(selectedRule) : null;
 
   const selectState = (code) => {
     setSelectedCode(code);
@@ -48,10 +61,22 @@ function RulesPage() {
             </div>
           </div>
 
-          <StateTileMap mode={mode} selectedCode={selectedCode} query={query} onSelect={selectState} />
+          <StateTileMap
+            mode={mode}
+            rulesByCode={rulesByCode}
+            selectedCode={selectedCode}
+            query={query}
+            onSelect={selectState}
+          />
         </section>
 
-        <StateDetails key={selectedCode} summary={summary} />
+        {summary ? (
+          <StateDetails key={selectedCode} summary={summary} />
+        ) : (
+          <aside className="state-details">
+            <p className="page-loading">{error || "Loading state rules…"}</p>
+          </aside>
+        )}
       </div>
     </div>
   );

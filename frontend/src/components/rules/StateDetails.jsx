@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import { RULES_REVIEWED } from "../../data/stateRules.js";
 
 const FRIENDLINESS_STEPS = [1, 2, 3, 4, 5];
 
@@ -50,7 +49,7 @@ function StateDetails({ summary }) {
           Analyze a home in {summary.name} →
         </Link>
         <span className="state-details__disclaimer">
-          Last reviewed {RULES_REVIEWED}. Cities can add their own rules. Not legal advice.
+          Last reviewed {summary.reviewed}. Cities can add their own rules. Not legal advice.
         </span>
       </div>
     </aside>

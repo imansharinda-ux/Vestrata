@@ -5,7 +5,9 @@ import { getTileColor, getLegend } from "../../utils/stateRules.js";
 const WAVE_STEP = 0.035;
 const ENTRY_STEP = 0.012;
 
-function StateTileMap({ mode, selectedCode, query, onSelect }) {
+const EMPTY_TILE_COLOR = "#E5E8E0";
+
+function StateTileMap({ mode, rulesByCode, selectedCode, query, onSelect }) {
   const search = query.trim().toLowerCase();
   const legend = getLegend(mode);
 
@@ -17,7 +19,8 @@ function StateTileMap({ mode, selectedCode, query, onSelect }) {
       <div className="state-map__grid">
         {mapGrid.map((tile, index) => {
           const state = states.find((item) => item.code === tile.code);
-          const color = getTileColor(state, mode);
+          const rule = rulesByCode[tile.code];
+          const color = rule ? getTileColor(rule, mode) : EMPTY_TILE_COLOR;
           const isSelected = tile.code === selectedCode;
 
           let className = "state-tile";
