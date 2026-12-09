@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   contactTopics,
   MESSAGE_MAX_LENGTH,
   MESSAGE_MIN_LENGTH,
   MESSAGE_WARNING_LENGTH,
-  SEND_DELAY_MS,
 } from "../../data/contact.js";
+import { useAuth } from "../../context/AuthContext.jsx";
+import { sendContactMessage } from "../../services/contactApi.js";
 
 const EMAIL_PATTERN = /.+@.+\..+/;
 
@@ -17,30 +18,41 @@ function getHint({ name, isEmailValid, messageLength }) {
 }
 
 function ContactForm({ onSent }) {
+  const { user } = useAuth();
   const [topic, setTopic] = useState(contactTopics[0].value);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [name, setName] = useState(user ? user.fullName : "");
+  const [email, setEmail] = useState(user ? user.contactEmail || user.email : "");
   const [address, setAddress] = useState("");
   const [message, setMessage] = useState("");
   const [sendCopy, setSendCopy] = useState(true);
   const [isSending, setIsSending] = useState(false);
-  const timerRef = useRef(null);
-
-  useEffect(() => () => clearTimeout(timerRef.current), []);
+  const [error, setError] = useState("");
 
   const selectedTopic = contactTopics.find((item) => item.value === topic);
   const isEmailValid = EMAIL_PATTERN.test(email.trim());
   const isReady = name.trim().length > 1 && isEmailValid && message.length >= MESSAGE_MIN_LENGTH;
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    if (!isReady) return;
+    if (!isReady || isSending) return;
     setIsSending(true);
-    timerRef.current = setTimeout(() => {
-      setIsSending(false);
+    setError("");
+    try {
+      await sendContactMessage({
+        topic,
+        fullName: name.trim(),
+        email: email.trim(),
+        address: selectedTopic.needsAddress ? address.trim() || null : null,
+        message: message.trim(),
+        sendCopy,
+      });
       setMessage("");
       onSent({ name: name.trim(), email: email.trim(), topic: selectedTopic.label });
-    }, SEND_DELAY_MS);
+    } catch (sendError) {
+      setError(sendError.message);
+    } finally {
+      setIsSending(false);
+    }
   };
 
   return (
@@ -137,6 +149,12 @@ function ContactForm({ onSent }) {
         />
         Email me a copy of this message.
       </label>
+
+      {error && (
+        <p className="field-message text-bad" role="alert">
+          {error}
+        </p>
+      )}
 
       <div className="contact-form__footer">
         <span className="contact-form__hint">{getHint({ name, isEmailValid, messageLength: message.length })}</span>

@@ -30,4 +30,3 @@ export const contactTopics = [
 export const MESSAGE_MAX_LENGTH = 1000;
 export const MESSAGE_MIN_LENGTH = 10;
 export const MESSAGE_WARNING_LENGTH = 900;
-export const SEND_DELAY_MS = 900;
