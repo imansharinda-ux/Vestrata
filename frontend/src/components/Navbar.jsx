@@ -1,7 +1,11 @@
 import { Link } from "react-router-dom";
 import { navLinks } from "../data/navLinks.js";
+import { useAuth } from "../context/AuthContext.jsx";
+import { getInitials } from "../utils/validation.js";
 
 function Navbar() {
+  const { user, isChecking } = useAuth();
+
   return (
     <nav className="navbar" aria-label="Main">
       <div className="navbar__left">
@@ -19,9 +23,18 @@ function Navbar() {
           ))}
         </ul>
       </div>
-      <Link className="btn btn--primary btn--small" to="/login">
-        Sign in
-      </Link>
+      {user ? (
+        <Link className="account-chip" to="/profile" aria-label="My account">
+          <span className="account-chip__avatar">{getInitials(user.fullName)}</span>
+          My account
+        </Link>
+      ) : (
+        !isChecking && (
+          <Link className="btn btn--primary btn--small" to="/login">
+            Sign in
+          </Link>
+        )
+      )}
     </nav>
   );
 }

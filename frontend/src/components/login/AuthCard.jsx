@@ -42,7 +42,7 @@ function AuthCard() {
   const isSignIn = mode === "signin";
   const view = isSignIn ? "signin" : step === 1 ? "account" : "profile";
   const heading = HEADINGS[view];
-  const nextPage = (location.state && location.state.from) || "/analyze";
+  const nextPage = (location.state && location.state.from) || "/";
 
   const switchMode = (nextMode) => {
     setMode(nextMode);
